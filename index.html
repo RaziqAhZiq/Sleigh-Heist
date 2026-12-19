@@ -80,36 +80,29 @@ const TW=[
  ['double','Double or nothing','This quest counts twice, win or lose.'],
  ['gold','Golden quest','This quest needs 2 Fails to fail.'],
  ['small','Tiny team','One fewer player on this team.'],
+ ['big','Crowded quest','One extra player on this team. More room for a traitor.'],
  ['novote','No questions asked','No vote this time. The leader\'s team goes straight out.'],
+ ['oneshot','Last chance','If this team is rejected, the quest fails automatically.'],
+ ['coup','Coup','The app picked a random leader for this quest: {who}.'],
+ ['bench','Benched leader','The leader cannot be on this team.'],
+ ['fresh','Fresh blood','Nobody from the last quest team can be on this team.'],
+ ['fog','Fog of war','The result only says passed or failed. Nobody sees how many Fail cards were played.'],
  ['reverse','Opposite day','For this vote, thumbs down means approve and thumbs up means reject.'],
  ['mute','Vow of silence','{who} cannot talk until the vote is done. Gestures only.'],
- ['hot','Hot seat','Before the leader picks, everyone asks {who} one question. One-word answers only.'],
- ['rhyme','Poet\'s quest','The leader must explain their team pick in a rhyme.'],
- ['speech','Campaign speech','Each chosen team member gets 10 seconds to convince everyone they\'re Good.'],
+ ['silentpick','Silent pick','Nobody may talk while the leader picks. The leader cannot explain their choice.'],
+ ['snap','Snap vote','Vote the moment the team is picked. No discussion.'],
+ ['coleader','Co-leaders','The leader and the player on their left must agree on the team. If they can\'t, the leader picks alone and the vote needs a two-thirds majority.'],
+ ['accused','Prime suspect','On 3, everyone points at the most suspicious player. Whoever gets the most fingers MUST be on the team.'],
  ['point','Finger of doom','On 3, everyone points at the most suspicious player. The leader can\'t pick whoever gets the most fingers.'],
- ['compliment','Compliment sandwich','Before the vote, the leader must give each picked team member a sincere compliment.'],
- ['nature','Nature documentary','{who} narrates the team discussion like a wildlife documentary.'],
- ['slowmo','Slow motion','Everyone talks and moves in slow motion until the vote is done.'],
- ['whisper','Library rules','Everyone can only whisper until the vote is done.'],
- ['third','Third person','Everyone must talk about themselves in the third person until the vote.'],
- ['lawyer','Defence lawyer','{who} is everyone\'s lawyer. All accusations must go through them.'],
- ['musical','The musical','The leader must sing their team announcement.'],
- ['charades','Charades','The leader can\'t say names. They must act out or mime who they\'re picking.'],
- ['questions','Questions only','Everyone may only speak in questions until the vote. Slip up and you sit out the discussion.'],
- ['villain','Villain monologue','{who} gives a 15-second evil villain monologue. They don\'t have to actually be Evil.'],
- ['interview','Job interview','The leader interviews one candidate: "Why should I trust you with this quest?"'],
- ['hype','Hype man','{who} must cheer loudly for every name the leader picks.'],
- ['pinky','Pinky promise','Every team member must pinky promise the leader they\'ll play Success. Yes, even the liars.'],
- ['anchor','Breaking news','{who} announces the leader\'s team like a news anchor reporting a scandal.'],
- ['mutiny','Mutiny','Before the vote, {who} may kick one team member out and take their spot. Update the team on the phone.'],
- ['nickname','Code names','The leader gives each team member a code name. Everyone must use them until the next quest.'],
- ['dance','Victory dance','If this quest succeeds, the team does a victory dance. If it fails, the leader does a sad dance.']];
+ ['hot','Hot seat','Before the leader picks, everyone asks {who} one question. One-word answers only.'],
+ ['mutiny','Mutiny','Before the vote, {who} may kick one team member out and take their spot. Update the team on the phone.']];
 const tw=g=>CH(g)&&g.twist?g.twist:null;
 const forced=g=>{const t=tw(g);if(!t)return null;if(t.id==='wild')return t.who;if(t.id==='side')return(g.leader+1)%g.names.length;return null};
-const tsize=g=>{const z=SZ7(g)[g.results.length],t=tw(g);return t&&t.id==='small'?Math.max(2,z-1):z};
+const tsize=g=>{const z=SZ7(g)[g.results.length],t=tw(g);return t&&t.id==='small'?Math.max(2,z-1):t&&t.id==='big'?Math.min(g.names.length-1,z+1):z};
+const blocked=g=>{const t=tw(g);if(!t)return[];if(t.id==='bench')return[g.leader];if(t.id==='fresh'&&g.lastTeam&&g.names.length-g.lastTeam.length>=tsize(g))return g.lastTeam;return[]};
 const tneed=g=>{const t=tw(g);return t&&t.id==='gold'?2:ND(g,g.results.length)};
 const wsum=(g,v)=>g.results.reduce((a,r,i)=>a+(r===v?((g.wts||[])[i]||1):0),0);
-function drawTwist(g){if(!CH(g))return;g.tq=g.tq&&g.tq.length?g.tq:shuffle(TW.map((x,i)=>i),Math.random);const t=TW[g.tq.pop()];g.twist={id:t[0],title:t[1],text:t[2],who:Math.floor(Math.random()*g.names.length)}}
+function drawTwist(g){if(!CH(g))return;g.tq=g.tq&&g.tq.length?g.tq:shuffle(TW.map((x,i)=>i),Math.random);const t=TW[g.tq.pop()];g.twist={id:t[0],title:t[1],text:t[2],who:Math.floor(Math.random()*g.names.length)};if(g.twist.id==='coup')g.leader=g.twist.who}
 const WIN=3;
 
 /* roles: internal keys, names per edition */
@@ -240,7 +233,7 @@ ${S.game?`<button class="alt" data-a="resume">Resume hosting</button>`:''}
 <p>3. If approved, the host's phone goes around the team. Good players must play Success. Evil players may play Fail.</p>
 <p>4. One Fail fails the quest. With 7 or more players, quest 4 needs 2 Fails.</p>
 <p>5. First side to 3 quests wins. If Good wins, the Assassin gets one guess at Merlin.</p>
-<p><b>Chaos Avalon:</b> classic roles but 7 quests, first to 4. Every quest draws one of 31 twists: a random player locked onto the team, surprise extra members, double points, no vote, opposite day voting, villain monologues, charades, mutiny and more.</p>
+<p><b>Chaos Avalon:</b> classic roles but 7 quests, first to 4. Every quest draws a twist that changes the rules: a random player locked onto the team, surprise extra or swapped members, bigger teams, a benched leader, no repeat team members, hidden Fail counts, double points, no vote, a random leader, snap votes and more.</p>
 <p><b>Christmas edition:</b> same rules with festive roles. Everyone holds a random wrapped gift, and a card after every rejected vote and every sleigh run moves the gifts. The winning team gets one free swap each, then everyone unwraps.</p>
 </div></details>
 </div>`;
@@ -293,13 +286,13 @@ ${has('rudolph')?`<li>"${N('santa')} and ${N('mall')}, put your thumb up." "${N(
 function board(){const g=S.game,w=W[g.ed],sz=SZ7(g),n=g.names.length;return`<p class="small">First side to win <b>${NW(g)}</b> of ${NQ(g)} ${w.runs}. ${w.good} ${wsum(g,true)}, ${w.evil} ${wsum(g,false)}</p><div class="board" style="--runs:${NQ(g)}">${sz.map((s,i)=>{const r=g.results[i],x=(g.wts||[])[i]>1?' x2':'';return`<div class="run ${r===true?'ok':r===false?'bad':''} ${i===g.results.length&&r==null?'now':''}"><div>${r===true?'OK'+x:r===false?'X'+x:s}<small>${r==null&&ND(g,i)>1?'2 to fail':''}</small></div></div>`}).join('')}</div>
 <p class="small" style="margin-top:8px">Rejected teams in a row: <b>${g.rejects}</b> of ${RJ(g)} ${g.rejects>=RJ(g)-1?`<span class="chip naughty">Next reject: ${w.evil} wins</span>`:''}</p>`}
 
-V.team=()=>{const g=S.game,w=W[g.ed],i=g.results.length,size=tsize(g),f=forced(g),t=tw(g),sel=g.team||[],need=tneed(g),nv=t&&t.id==='novote';if(f!=null&&!sel.includes(f)){sel.unshift(f);g.team=sel;while(sel.length>size)sel.pop()}return`<p class="tag">${w.Run} ${i+1} of ${NQ(g)}</p>
+V.team=()=>{const g=S.game,w=W[g.ed],i=g.results.length,size=tsize(g),f=forced(g),t=tw(g),sel=g.team||[],need=tneed(g),nv=t&&t.id==='novote';if(f!=null&&!sel.includes(f)){sel.unshift(f);g.team=sel;while(sel.length>size)sel.pop()}{const b=blocked(g);if(sel.some(j=>b.includes(j)))g.team=sel.filter(j=>!b.includes(j))}return`<p class="tag">${w.Run} ${i+1} of ${NQ(g)}</p>
 ${board()}
 ${g.note?`<p class="chip naughty" style="margin-top:12px">${esc(g.note)}</p>`:''}
 ${t?`<div class="gcard" style="margin-top:14px"><p class="tag">Twist</p><h2>${esc(t.title)}</h2><p style="font-size:19px;margin:0">${esc(t.text.replace('{who}',g.names[t.who]))}</p></div>`:''}
 <h2 style="margin-top:16px">${esc(g.names[g.leader])} is the leader</h2>
 <p>Leader: pick <b>${size}</b> players for the ${w.team} (you can pick yourself). This ${w.run} needs <b>${need}</b> ${w.bad} card${need>1?'s':''} to fail.</p>
-<div class="names">${g.names.map((nm,j)=>`<button class="${sel.includes(j)?'on':''}" data-a="tog" data-i="${j}">${esc(nm)}${j===f?' (locked)':''}</button>`).join('')}</div>
+<div class="names">${g.names.map((nm,j)=>`<button class="${sel.includes(j)?'on':''}" data-a="tog" data-i="${j}">${esc(nm)}${j===f?' (locked)':blocked(g).includes(j)?' (benched)':''}</button>`).join('')}</div>
 <p class="small" style="margin-top:10px">${sel.length}/${size} picked</p>
 ${nv?`<button class="big gold" style="width:100%" data-a="approve" ${sel.length!==size?'disabled':''}>Send the team out</button>`:`<div class="panel stack"><p><b>Vote:</b> on 3, everyone shows thumbs up to approve or thumbs down to reject${t&&t.id==='reverse'?' (Opposite day: thumbs down approves!)':''}. Majority approves. A tie is a reject.</p>
 <div class="row"><button class="alt" style="color:inherit" data-a="reject" ${sel.length!==size?'disabled':''}>Rejected</button><button class="gold" data-a="approve" ${sel.length!==size?'disabled':''}>Approved</button></div></div>`}`};
@@ -382,9 +375,10 @@ const A={
   navigator.clipboard?.writeText(msg).then(()=>o.textContent='Copied! Paste it in your group chat.',()=>o.textContent='Copy blocked. Press and hold the code above to copy it.')},
  start:()=>{const g=S.game;g.team=[];g.note='';if(!g.twist)drawTwist(g);set({view:'team'})},
  tosecret:()=>set({view:'secret'}),
- tog(e){const g=S.game,j=+e.dataset.i,size=tsize(g);g.team=g.team||[];if(j===forced(g))return;
+ tog(e){const g=S.game,j=+e.dataset.i,size=tsize(g);g.team=g.team||[];if(j===forced(g)||blocked(g).includes(j))return;
   if(g.team.includes(j))g.team=g.team.filter(x=>x!==j);else if(g.team.length<size)g.team.push(j);save();render()},
- reject(){const g=S.game,w=W[g.ed];g.rejects++;
+ reject(){const g=S.game,w=W[g.ed];const t=tw(g);if(t&&t.id==='oneshot'){g.rejects=0;g.wts=g.wts||[];g.wts[g.results.length]=1;g.lastTeam=[];g.results.push(false);g.leader=nextLeader(g);g.team=[];g.card={kind:'result',ok:false,head:'Last chance: the team was rejected',title:`${w.Run} failed`,adv:true};return set({view:'card'})}
+  g.rejects++;
   if(g.rejects>=RJ(g)){g.winner='evil';g.why=RJ(g)+' teams rejected in a row';return set({view:'end'})}
   g.leader=nextLeader(g);g.team=[];
   if(g.ed==='x'){g.card=draw('snow','Team rejected');g.card.adv=true;g.card.leader=g.names[(g.leader+g.names.length-1)%g.names.length];return set({view:'card'})}
@@ -398,11 +392,11 @@ const A={
   set({view:g.twistNote?'twistres':'secret'})},
  peek(){S.game.reveal=true;save();render()},
  play(e){const g=S.game;g.plays.push(e.dataset.v);g.step++;g.reveal=false;
-  if(g.step>=g.team.length){g.cards=shuffle(g.plays,Math.random);g.shown=0;return set({view:'flip'})}set({view:'secret'})},
+  if(g.step>=g.team.length){g.cards=shuffle(g.plays,Math.random);g.shown=0;if(tw(g)&&tw(g).id==='fog'){g.shown=g.cards.length;return A.outcome()}return set({view:'flip'})}set({view:'secret'})},
  flipone(){S.game.shown++;save();render()},
  outcome(){const g=S.game,w=W[g.ed],fails=g.cards.filter(c=>c==='s').length,need=tneed(g),ok=fails<need;
-  const head=ok?(fails?`${w.okd}, despite ${fails} ${w.bad} card!`:`Clean ${w.run}!`):`${fails} ${w.bad} card${fails>1?'s':''}.`;
-  g.wts=g.wts||[];g.wts[g.results.length]=tw(g)&&tw(g).id==='double'?2:1;g.results.push(ok);
+  const head=tw(g)&&tw(g).id==='fog'?'Fog of war: the Fail count stays secret.':ok?(fails?`${w.okd}, despite ${fails} ${w.bad} card!`:`Clean ${w.run}!`):`${fails} ${w.bad} card${fails>1?'s':''}.`;
+  g.wts=g.wts||[];g.wts[g.results.length]=tw(g)&&tw(g).id==='double'?2:1;g.lastTeam=g.team.slice();g.results.push(ok);
   g.card=g.ed==='x'?draw(ok?'deliver':'grinch',head):{kind:'result',ok,head,title:`${w.Run} ${ok?w.okd.toLowerCase():w.badd.toLowerCase()}`};
   set({view:'card'})},
  next(){const g=S.game,w=W[g.ed],ok=wsum(g,true),bad=wsum(g,false);
