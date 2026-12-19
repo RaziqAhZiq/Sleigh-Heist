@@ -65,6 +65,10 @@ code.box{display:block;word-break:break-all;background:rgba(0,0,0,.3);padding:10
 const EVIL={5:2,6:2,7:3,8:3,9:3};
 const SIZES=n=>n<=5?[2,3,2,3,3]:n==6?[2,3,4,3,4]:n==7?[2,3,3,4,4]:[3,4,4,5,5];
 const NEED=(n,i)=>n>=7&&i===3?2:1;
+const HARD=n=>n<=5?[3,3,3,4,4]:n==6?[3,4,4,4,5]:n==7?[3,4,4,5,5]:[4,5,5,6,6];
+const SZ=g=>g.hard?HARD(g.names.length):SIZES(g.names.length);
+const ND=(g,i)=>g.hard?1:NEED(g.names.length,i);
+const RJ=g=>g.hard?4:5;
 const WIN=3;
 
 /* roles: internal keys, names per edition */
@@ -202,6 +206,9 @@ V.setup=()=>{const ed=S.optEd||'x',w=W[ed];return`<h2>Host a new game</h2>
 <div class="panel stack"><h3>Edition</h3>
 <div class="names"><button class="${ed==='a'?'on':''}" data-a="ed" data-v="a" style="color:inherit">Classic Avalon</button><button class="${ed==='x'?'on':''}" data-a="ed" data-v="x" style="color:inherit">Christmas edition</button></div>
 <p class="small muted">${ed==='a'?'The original rules and roles. No gift moves.':'Avalon rules with festive roles, plus gift cards that move the presents around.'}</p></div>
+${ed==='a'?`<div class="panel stack"><h3>Difficulty</h3>
+<div class="names"><button class="${S.optHard!==false?'on':''}" data-a="hard" data-v="1" style="color:inherit">Hard for Good</button><button class="${S.optHard===false?'on':''}" data-a="hard" data-v="0" style="color:inherit">Official rules</button></div>
+<p class="small muted">${S.optHard!==false?'Bigger quest teams, 1 Fail always fails a quest, and Evil wins after 4 rejected teams in a row.':'Official team sizes, 2 Fails needed on quest 4 with 7+ players, and Evil wins after 5 rejected teams.'}</p></div>`:''}
 <label for="names"><b>Player names in seating order (clockwise), one per line.</b> Include yourself. 5 to 9 players.</label>
 <textarea id="names" rows="9" placeholder="Raziq&#10;Aisha&#10;Ben&#10;...">${esc(S.draftNames||'')}</textarea>
 <div class="panel stack"><h3>Special roles</h3>
@@ -217,7 +224,7 @@ function roleMix(g){const r=assign(g),c={};r.forEach(x=>c[x]=(c[x]||0)+1);return
 
 V.lobby=()=>{const g=S.game,w=W[g.ed],code=encode(g),n=g.names.length;return`<h2>Game ready</h2>
 <div class="stack">
-<p><span class="chip">${w.ed}</span> <span class="chip nice">${n-EVIL[n]} ${w.good}</span> <span class="chip naughty">${EVIL[n]} ${w.evil}</span></p>
+<p><span class="chip">${w.ed}${g.hard?' · Hard':''}</span> <span class="chip nice">${n-EVIL[n]} ${w.good}</span> <span class="chip naughty">${EVIL[n]} ${w.evil}</span></p>
 <p class="small">In play: ${esc(roleMix(g))}</p>
 <div class="panel stack"><h3>1. Share the code</h3>
 <p class="small muted">Send this in your group chat along with this page's link. Everyone opens the link, taps Join and pastes it.</p>
@@ -239,10 +246,10 @@ ${has('rudolph')?`<li>"${N('santa')} and ${N('mall')}, put your thumb up." "${N(
 <li>"Everyone, open your eyes."</li></ol>
 <button data-a="lobby">Done</button>`};
 
-function board(){const g=S.game,w=W[g.ed],sz=SIZES(g.names.length),n=g.names.length;return`<p class="small">First side to win <b>3</b> of 5 ${w.runs}</p><div class="board">${sz.map((s,i)=>{const r=g.results[i];return`<div class="run ${r===true?'ok':r===false?'bad':''} ${i===g.results.length&&r==null?'now':''}"><div>${r===true?'OK':r===false?'X':s}<small>${r==null&&NEED(n,i)>1?'2 to fail':''}</small></div></div>`}).join('')}</div>
-<p class="small" style="margin-top:8px">Rejected teams in a row: <b>${g.rejects}</b> of 5 ${g.rejects>=4?`<span class="chip naughty">Next reject: ${w.evil} wins</span>`:''}</p>`}
+function board(){const g=S.game,w=W[g.ed],sz=SZ(g),n=g.names.length;return`<p class="small">First side to win <b>3</b> of 5 ${w.runs}</p><div class="board">${sz.map((s,i)=>{const r=g.results[i];return`<div class="run ${r===true?'ok':r===false?'bad':''} ${i===g.results.length&&r==null?'now':''}"><div>${r===true?'OK':r===false?'X':s}<small>${r==null&&ND(g,i)>1?'2 to fail':''}</small></div></div>`}).join('')}</div>
+<p class="small" style="margin-top:8px">Rejected teams in a row: <b>${g.rejects}</b> of ${RJ(g)} ${g.rejects>=RJ(g)-1?`<span class="chip naughty">Next reject: ${w.evil} wins</span>`:''}</p>`}
 
-V.team=()=>{const g=S.game,w=W[g.ed],i=g.results.length,size=SIZES(g.names.length)[i],sel=g.team||[],need=NEED(g.names.length,i);return`<p class="tag">${w.Run} ${i+1} of 5</p>
+V.team=()=>{const g=S.game,w=W[g.ed],i=g.results.length,size=SZ(g)[i],sel=g.team||[],need=ND(g,i);return`<p class="tag">${w.Run} ${i+1} of 5</p>
 ${board()}
 ${g.note?`<p class="chip naughty" style="margin-top:12px">${esc(g.note)}</p>`:''}
 <h2 style="margin-top:16px">${esc(g.names[g.leader])} is the leader</h2>
@@ -310,25 +317,26 @@ function render(){app.innerHTML=(V[S.view]||V.home)()}
 const nextLeader=g=>(g.leader+1)%g.names.length;
 function draw(kind,head){const g=S.game,deck={deliver:DELIVER,grinch:GRINCH,snow:SNOW}[kind];g.decks=g.decks||{};let q=g.decks[kind];if(!q||!q.length)q=g.decks[kind]=shuffle(deck.map((x,i)=>i),Math.random);const c=deck[q.pop()];
  return{kind,head,title:c[0],text:c[1],leader:g.names[g.leader],team:kind==='snow'?null:(g.team||[]).map(j=>g.names[j]).join(', ')}}
-function newGame(names,opts,ed){const seed=Math.random().toString(36).slice(2,8);return{seed,names,opts,ed,results:[],rejects:0,leader:Math.floor(rng(seed+'|lead')()*names.length),team:[]}}
+function newGame(names,opts,ed,hard){const seed=Math.random().toString(36).slice(2,8);return{seed,names,opts,ed,hard:ed==='a'&&!!hard,results:[],rejects:0,leader:Math.floor(rng(seed+'|lead')()*names.length),team:[]}}
 function readSetup(){const el=id=>document.getElementById(id);if(!el('names'))return;S.draftNames=el('names').value;S.optMall=el('o_mall').checked;S.optKrampus=el('o_krampus').checked;S.optFrost=el('o_frost').checked}
 
 const A={
  home:()=>set({view:'home'}),setup:()=>set({view:'setup'}),join:()=>set({view:'join'}),resume:()=>set({view:S.game.view||'lobby'}),
  lobby:()=>set({view:'lobby'}),night:()=>set({view:'night'}),pickme:()=>set({view:'pickme',shown:false}),
  ed(e){readSetup();set({optEd:e.dataset.v})},
+ hard(e){readSetup();set({optHard:e.dataset.v==='1'})},
  create(){readSetup();const names=S.draftNames.split('\n').map(s=>s.trim()).filter(Boolean),err=document.getElementById('err');
   if(names.length<5||names.length>9){err.textContent='You need 5 to 9 players. You have '+names.length+'.';save();return}
   if(new Set(names.map(n=>n.toLowerCase())).size!==names.length){err.textContent='Two players have the same name. Add an initial to tell them apart.';save();return}
-  S.game=newGame(names,{mall:S.optMall,krampus:S.optKrampus,frost:S.optFrost},S.optEd||'x');set({view:'lobby'})},
- again(){const g=S.game;S.game=newGame(g.names,g.opts,g.ed);set({view:'lobby'})},
+  S.game=newGame(names,{mall:S.optMall,krampus:S.optKrampus,frost:S.optFrost},S.optEd||'x',S.optHard!==false);set({view:'lobby'})},
+ again(){const g=S.game;S.game=newGame(g.names,g.opts,g.ed,g.hard);set({view:'lobby'})},
  copy(){const w=W[S.game.ed],msg=`Avalon (${w.ed})! Open the game link, tap "Join a game" and paste this code:\n\n${encode(S.game)}`,o=document.getElementById('copied');
   navigator.clipboard?.writeText(msg).then(()=>o.textContent='Copied! Paste it in your group chat.',()=>o.textContent='Copy blocked. Press and hold the code above to copy it.')},
  start:()=>{S.game.team=[];S.game.note='';set({view:'team'})},
- tog(e){const g=S.game,j=+e.dataset.i,size=SIZES(g.names.length)[g.results.length];g.team=g.team||[];
+ tog(e){const g=S.game,j=+e.dataset.i,size=SZ(g)[g.results.length];g.team=g.team||[];
   if(g.team.includes(j))g.team=g.team.filter(x=>x!==j);else if(g.team.length<size)g.team.push(j);save();render()},
  reject(){const g=S.game,w=W[g.ed];g.rejects++;
-  if(g.rejects>=5){g.winner='evil';g.why='5 teams rejected in a row';return set({view:'end'})}
+  if(g.rejects>=RJ(g)){g.winner='evil';g.why=RJ(g)+' teams rejected in a row';return set({view:'end'})}
   g.leader=nextLeader(g);g.team=[];
   if(g.ed==='x'){g.card=draw('snow','Team rejected');g.card.adv=true;g.card.leader=g.names[(g.leader+g.names.length-1)%g.names.length];return set({view:'card'})}
   g.note='Team rejected. Leadership passes left.';set({view:'team'})},
@@ -337,7 +345,7 @@ const A={
  play(e){const g=S.game;g.plays.push(e.dataset.v);g.step++;g.reveal=false;
   if(g.step>=g.team.length){g.cards=shuffle(g.plays,Math.random);g.shown=0;return set({view:'flip'})}set({view:'secret'})},
  flipone(){S.game.shown++;save();render()},
- outcome(){const g=S.game,w=W[g.ed],fails=g.cards.filter(c=>c==='s').length,need=NEED(g.names.length,g.results.length),ok=fails<need;
+ outcome(){const g=S.game,w=W[g.ed],fails=g.cards.filter(c=>c==='s').length,need=ND(g,g.results.length),ok=fails<need;
   const head=ok?(fails?`${w.okd}, despite ${fails} ${w.bad} card!`:`Clean ${w.run}!`):`${fails} ${w.bad} card${fails>1?'s':''}.`;
   g.results.push(ok);
   g.card=g.ed==='x'?draw(ok?'deliver':'grinch',head):{kind:'result',ok,head,title:`${w.Run} ${ok?w.okd.toLowerCase():w.badd.toLowerCase()}`};
