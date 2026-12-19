@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Avalon: Naughty or Nice</title>
-<meta name="claude:search" content="A party game host and role reveal app for The Resistance: Avalon with 5 to 7 players. Choose Classic Avalon with Merlin, Percival, Morgana, Mordred and the Assassin, or a Christmas edition with Santa, Rudolph and the Grinch where gift cards move wrapped presents around a gift exchange circle. Players see secret roles on their own phones and the host phone runs team votes and secret quest cards.">
+<meta name="claude:search" content="A party game host and role reveal app for The Resistance: Avalon with 5 to 9 players. Choose Classic Avalon with Merlin, Percival, Morgana, Mordred and the Assassin, or a Christmas edition with Santa, Rudolph and the Grinch where gift cards move wrapped presents around a gift exchange circle. Players see secret roles on their own phones and the host phone runs team votes and secret quest cards.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -62,8 +62,8 @@ code.box{display:block;word-break:break-all;background:rgba(0,0,0,.3);padding:10
 
 <script>
 {
-const EVIL={5:2,6:2,7:3};
-const SIZES=n=>n<=5?[2,3,2,3,3]:n==6?[2,3,4,3,4]:[2,3,3,4,4];
+const EVIL={5:2,6:2,7:3,8:3,9:3};
+const SIZES=n=>n<=5?[2,3,2,3,3]:n==6?[2,3,4,3,4]:n==7?[2,3,3,4,4]:[3,4,4,5,5];
 const NEED=(n,i)=>n>=7&&i===3?2:1;
 const WIN=3;
 
@@ -149,7 +149,7 @@ function knows(roles,names,i,ed){
 const encode=g=>'AVALON-'+btoa(unescape(encodeURIComponent(JSON.stringify({s:g.seed,n:g.names,o:g.opts,e:g.ed})))).replace(/=+$/,'');
 function decode(c){
  c=c.trim().replace(/\s/g,'');const m=c.match(/(?:AVALON|SLEIGH)-([A-Za-z0-9+/]+)/);if(!m)return null;
- try{const j=JSON.parse(decodeURIComponent(escape(atob(m[1]))));if(!j.s||!Array.isArray(j.n)||j.n.length<5||j.n.length>7)return null;return{seed:String(j.s),names:j.n.map(String),opts:j.o||{},ed:j.e==='a'?'a':'x'}}catch(e){return null}
+ try{const j=JSON.parse(decodeURIComponent(escape(atob(m[1]))));if(!j.s||!Array.isArray(j.n)||j.n.length<5||j.n.length>9)return null;return{seed:String(j.s),names:j.n.map(String),opts:j.o||{},ed:j.e==='a'?'a':'x'}}catch(e){return null}
 }
 
 /* state */
@@ -182,7 +182,7 @@ ${[60,120,190,430,500,580].map((x,i)=>`<g transform="translate(${x} ${238+(i%2)*
 const V={};
 V.home=()=>`${HERO}
 <h1 style="margin-top:20px">Avalon: Naughty or Nice</h1>
-<p>The secret role game of loyalty and betrayal for 5 to 7 players. Play <b>Classic Avalon</b>, or the <b>Christmas edition</b> where every vote and sleigh run sends the wrapped gifts around the circle.</p>
+<p>The secret role game of loyalty and betrayal for 5 to 9 players. Play <b>Classic Avalon</b>, or the <b>Christmas edition</b> where every vote and sleigh run sends the wrapped gifts around the circle.</p>
 <div class="stack">
 <button class="big gold" data-a="join">Join a game (see my role)</button>
 <button class="big" data-a="setup">Host a new game</button>
@@ -191,7 +191,7 @@ ${S.game?`<button class="alt" data-a="resume">Resume hosting</button>`:''}
 <p>1. The host types everyone's names in seating order and shares the game code. Each player opens this page, taps Join, pastes the code, picks their name and secretly checks their role.</p>
 <p>2. Each round the leader picks a team. Everyone votes approve or reject out loud, all at once. A majority approves. 5 rejected teams in a row and Evil wins the game.</p>
 <p>3. If approved, the host's phone goes around the team. Good players must play Success. Evil players may play Fail.</p>
-<p>4. One Fail fails the quest. With 7 players, quest 4 needs 2 Fails.</p>
+<p>4. One Fail fails the quest. With 7 or more players, quest 4 needs 2 Fails.</p>
 <p>5. First side to 3 quests wins. If Good wins, the Assassin gets one guess at Merlin.</p>
 <p><b>Christmas edition:</b> same rules with festive roles. Everyone holds a random wrapped gift, and a card after every rejected vote and every sleigh run moves the gifts. The winning team gets one free swap each, then everyone unwraps.</p>
 </div></details>
@@ -202,13 +202,13 @@ V.setup=()=>{const ed=S.optEd||'x',w=W[ed];return`<h2>Host a new game</h2>
 <div class="panel stack"><h3>Edition</h3>
 <div class="names"><button class="${ed==='a'?'on':''}" data-a="ed" data-v="a" style="color:inherit">Classic Avalon</button><button class="${ed==='x'?'on':''}" data-a="ed" data-v="x" style="color:inherit">Christmas edition</button></div>
 <p class="small muted">${ed==='a'?'The original rules and roles. No gift moves.':'Avalon rules with festive roles, plus gift cards that move the presents around.'}</p></div>
-<label for="names"><b>Player names in seating order (clockwise), one per line.</b> Include yourself. 5 to 7 players.</label>
-<textarea id="names" rows="7" placeholder="Raziq&#10;Aisha&#10;Ben&#10;...">${esc(S.draftNames||'')}</textarea>
+<label for="names"><b>Player names in seating order (clockwise), one per line.</b> Include yourself. 5 to 9 players.</label>
+<textarea id="names" rows="9" placeholder="Raziq&#10;Aisha&#10;Ben&#10;...">${esc(S.draftNames||'')}</textarea>
 <div class="panel stack"><h3>Special roles</h3>
 <label><input type="checkbox" id="o_mall" style="width:auto" ${S.optMall!==false?'checked':''}> ${rn('rudolph',ed)} and ${rn('mall',ed)}</label>
 <label><input type="checkbox" id="o_krampus" style="width:auto" ${S.optKrampus!==false?'checked':''}> ${rn('krampus',ed)} (needs a free ${w.evil} slot)</label>
 <label><input type="checkbox" id="o_frost" style="width:auto" ${S.optFrost?'checked':''}> ${rn('frost',ed)} (needs a free ${w.evil} slot)</label>
-<p class="small muted">${rn('santa',ed)} and ${rn('grinch',ed)} are always in. ${w.evil} gets 2 players with 5 or 6 players, 3 with 7, so extra roles only fit when there's room.</p></div>
+<p class="small muted">${rn('santa',ed)} and ${rn('grinch',ed)} are always in. ${w.evil} gets 2 players with 5 or 6 players and 3 with 7 to 9, so extra roles only fit when there's room.</p></div>
 <p id="err" class="err"></p>
 <div class="row"><button class="alt" data-a="home">Back</button><button class="gold" data-a="create">Create game</button></div>
 </div>`};
@@ -318,7 +318,7 @@ const A={
  lobby:()=>set({view:'lobby'}),night:()=>set({view:'night'}),pickme:()=>set({view:'pickme',shown:false}),
  ed(e){readSetup();set({optEd:e.dataset.v})},
  create(){readSetup();const names=S.draftNames.split('\n').map(s=>s.trim()).filter(Boolean),err=document.getElementById('err');
-  if(names.length<5||names.length>7){err.textContent='You need 5 to 7 players. You have '+names.length+'.';save();return}
+  if(names.length<5||names.length>9){err.textContent='You need 5 to 9 players. You have '+names.length+'.';save();return}
   if(new Set(names.map(n=>n.toLowerCase())).size!==names.length){err.textContent='Two players have the same name. Add an initial to tell them apart.';save();return}
   S.game=newGame(names,{mall:S.optMall,krampus:S.optKrampus,frost:S.optFrost},S.optEd||'x');set({view:'lobby'})},
  again(){const g=S.game;S.game=newGame(g.names,g.opts,g.ed);set({view:'lobby'})},
